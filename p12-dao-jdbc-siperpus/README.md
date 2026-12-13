@@ -20,5 +20,5 @@ Aplikasi tetap berjalan karena `BukuDaoMemori` tidak membuka koneksi database. D
 ## Deklarasi Penggunaan AI
 
 Saya menggunakan Claude (Anthropic) untuk:
-- Membantu merapikan jawaban eksperimen Praktikum 4.
+- Membantu merapikan jawaban eksperimen Praktikum 6.
 - Membantu menyusun README.
