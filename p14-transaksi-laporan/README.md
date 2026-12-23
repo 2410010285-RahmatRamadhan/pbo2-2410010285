@@ -1,21 +1,4 @@
-# Pertemuan 12: Integrasi GUI dan Database dengan DAO
-
-## Eksperimen Praktikum 6
-
-**1. Tambah buku, tutup, lalu jalankan lagi.**
-Buku yang ditambahkan tetap ada karena tersimpan di tabel `buku` pada MySQL. Pada Pertemuan 10 data hanya disimpan di List dalam memori, sehingga tambahan hilang saat aplikasi ditutup dan yang muncul kembali hanya data contoh.
-
-**2. Hapus buku PBO-001.**
-Penghapusan ditolak karena buku tersebut masih dirujuk tabel peminjaman melalui foreign key. MySQL menolak DELETE, JDBC melempar `SQLIntegrityConstraintViolationException`, lalu `BukuDaoJdbc.hapus()` membungkusnya menjadi `DataAksesException` dengan pesan "Buku tidak dapat dihapus karena sudah memiliki riwayat peminjaman." `BukuController.jalankan()` menangkapnya dan menampilkannya lewat view, disertai detail dari MySQL.
-
-**3. Stop MySQL, lalu klik Cari.**
-Muncul pesan "Data buku gagal dibaca." dengan detail "Communications link failure". Aplikasi tidak berhenti karena exception ditangkap di `jalankan()`.
-
-**4. UPDATE judul lewat phpMyAdmin, lalu klik Cari.**
-Tabel langsung berubah karena setiap klik Cari menjalankan SELECT baru ke database. Aplikasi tidak menyimpan salinan data (cache) sendiri untuk dipakai ulang.
-
-**5. Kembali ke `BukuDaoMemori.denganContoh()` saat MySQL mati.**
-Aplikasi tetap berjalan karena `BukuDaoMemori` tidak membuka koneksi database. Data yang tampil adalah data contoh, dan perubahan hilang saat aplikasi ditutup. Controller dan view tidak perlu diubah karena keduanya hanya mengenal interface `BukuDao`.
+# Pertemuan 14: Transaksi, Laporan, dan Uji Kegunaan (`p14-transaksi-laporan`)
 
 ## Hasil Unit Test
 
@@ -23,8 +6,30 @@ Aplikasi tetap berjalan karena `BukuDaoMemori` tidak membuka koneksi database. D
 
 ![Test Results](images/Sambungan.png)
 
+Catatan: Pada pengujian Maven Surefire terakhir tercatat **43 test lulus** (0 gagal, 0 error, 0 dilewati), lebih banyak dari angka rujukan modul (39 test) karena `FormatTest` yang disertakan memuat 7 kasus uji.
+
+## Eksperimen Praktikum 6 (Halaman Peminjaman & Jendela Utama)
+
+1. **Mengubah `IS NULL` menjadi `IS NOT NULL` pada `LaporanDaoJdbc.peminjamanAktif()`**  
+   Daftar yang tampil pada halaman Peminjaman berubah menjadi peminjaman yang **sudah dikembalikan**, bukan transaksi yang masih aktif. Setelah pengujian, query dikembalikan ke `IS NULL`.
+
+2. **Meminjamkan buku kepada anggota yang sama sampai empat kali**  
+   Peminjaman ke-4 ditolak dengan pesan peringatan bahwa batas pinjam aktif sudah tercapai (maksimal 3 buku). Aturan dan exception (`AturanPeminjamanException`) dihasilkan oleh `PeminjamanService`, lalu ditampilkan sebagai peringatan oleh `PeminjamanController`.
+
+3. **Mengembalikan buku lewat jatuh tempo lalu membuka tab Buku**  
+   Stok di tab Buku langsung berubah tanpa menekan tombol refresh karena `JendelaUtama` memasang `ChangeListener` (`halamanTabStateChanged`) yang memicu callback pemuatan ulang data setiap kali tab dibuka.
+
+## Eksperimen Tugas 2 (Halaman Laporan, Ekspor CSV, dan Cetak)
+
+1. **Filter `01/09/2026` sampai `30/09/2026` dengan status `Terlambat`**  
+   Hasilnya dapat berbeda jika dicoba pada hari lain karena penentuan status terlambat untuk transaksi yang belum kembali memakai tanggal acuan (`LocalDate.now()`, yaitu `jatuh_tempo < acuan`).
+
+2. **Ekspor CSV lalu dibuka di Excel**  
+   Kolom denda dapat dijumlahkan dengan rumus `SUM` selama nilai yang diekspor berupa angka mentah (misalnya `3000` atau `0`), bukan string berformat `Rp...`, dengan pemisah titik koma (`;`) dan UTF-8 BOM.
+
+3. **Cetak dengan `Microsoft Print to PDF`**  
+   Hasil cetak melalui `JTable.print` menyertakan judul laporan yang dikirim dari `LaporanController` serta penomoran halaman (`Halaman {0}`).
+
 ## Deklarasi Penggunaan AI
 
-Saya menggunakan Claude (Anthropic) untuk:
-- Membantu merapikan jawaban eksperimen Praktikum 6.
-- Membantu menyusun README.
+AI digunakan sebagai asisten teknis untuk menyusun/merapikan struktur kode proyek, memperbaiki penyesuaian antar-kelas (`AnggotaController` dan pemanggilan refresh di `AplikasiSiPerpus`), serta merangkum jawaban eksperimen dan dokumentasi `README.md`. Verifikasi kompilasi, unit test, dan tangkapan layar dilakukan secara manual di lingkungan lokal.
